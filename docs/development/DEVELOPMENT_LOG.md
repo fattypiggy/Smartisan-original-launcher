@@ -1,6 +1,6 @@
 # 开发与修复记录
 
-当前本地版本为 **1.6.1 / versionCode 49**。最近一次线上发布记录为 **1.6.0-T / 47**。
+当前本地版本为 **1.6.2 / versionCode 50**（targetSdk 37）。最近一次线上发布记录为 **1.6.0-T / 47**。
 
 ## 当前状态
 
@@ -20,6 +20,47 @@
 ## 近期记录
 
 ### 2026-12-07
+
+#### targetSdk 37（Android 17）与 Pixel 手势导航原生适配（1.6.2／50）
+
+- **根因与修改**
+  - 主 APK 由 target 28 升到 37。`tools/patch_modern_target_manifest.py` 写入 targetSdk，并补齐 QUERY_ALL_PACKAGES、POST_NOTIFICATIONS、USE_EXACT_ALARM／SCHEDULE_EXACT_ALARM 和 MANAGE_EXTERNAL_STORAGE。
+  - 首次安装报 `Targeting S+ requires explicit android:exported`。原因是旧脚本把 `exported` 追加在高资源 ID 属性之后，框架按 ID 单向合并解析，读不到它。该工具现在把所有元素的属性按 ID 重排。
+  - 运行时接收器（smali 5 处、Java 2 处）改经 `ReceiverCompat` 以 EXPORTED 注册，保持原跨包广播。日历提醒 PendingIntent 加 IMMUTABLE。
+  - 重启闹钟：无精确闹钟授权时退回 `setAndAllowWhileIdle`；API 34+ 显式开启创建者后台启动 Activity 的许可。下载更新前请求通知权限。
+  - target 35+ 强制边到边。独立设置页（ThemeChooserActivity）由 `EdgeToEdgeCompat` 接管 Insets：顶部沿用原状态栏底色和间距。底部有纵向滚动容器时，滚动区延伸到透明手势条之后并补等高 padding；否则整页上移。键盘弹出时退回 adjustResize 方式。
+  - 搜索页：内容区按系统栏内缩，状态栏和导航栏区域改由根背景画白色（API 35+ 忽略窗口栏色）。
+  - target 36+ 不再调用 `onBackPressed`。搜索页和固定快捷方式确认页经 `BackCompat` 注册 OnBackInvokedCallback，保持「先清搜索词，再播放原版退出动画」。ThemeItemActivity 声明 `enableOnBackInvokedCallback=false`，保留应用主题期间的返回拦截。
+- **验证**
+  - Android 17 模拟器（1280×2856，手势导航）：
+    - 安装、冷启动均无崩溃，也无 hidden API 拒绝。20 宫格布局与 target 28 对照一致。
+    - 设置主页、图标设置、翻页动画、主题详情的底部均截图核对。桌面设置浮层不受影响。
+    - 搜索：上滑进入后，返回手势依次触发 `CLEAR_QUERY`、`EXIT` 和退出动画。
+    - 在线主题下载、系统安装、包安装广播都能触发「应用」，应用后 Launcher 重启并换上新主题。检查更新正常。
+  - 透明主题壁纸对照：
+    - target 28 授予存储权限后可读取系统壁纸。
+    - target 37 下存储权限不再生效。开启「所有文件访问权限」后壁纸读取错误数从 2 降到 0。未授权且没有 Launcher 自选壁纸时，开启透明主题会提示该权限。
+  - 独立代码审查未发现崩溃级问题。审查建议的 BAL 许可、键盘 resize 和壁纸权限已处理。
+  - v1／v2／v3 签名证书与 47／49 一致，可覆盖安装。
+- **剩余风险**
+  - 更新下载时的通知权限弹窗未实测：当前没有更新版本可下载。
+  - 平板与折叠内屏在 target 36+ 下会忽略竖屏锁定，未验证。
+  - Android 10 上主题下载使用公共 Download 文件，未验证；本分支不以其为目标。
+  - Pixel 11 Pro 真机未验证。
+  - MEMORY.md 已更新。
+
+#### 主题与动画预览改为 Pixel 11 Pro 外观
+
+- **外框**
+  - `tools/generate_pixel_device_frames.py` 重新绘制主题详情外框和主题列表／翻页动画缩略图外框，并同步布局尺寸（详情 297×620dp，缩略屏 60×134dp）。
+  - 机身比例 152.8×72 mm，屏幕 2856:1280，窄边框，右侧电源键和音量键。
+  - 挖孔按系统 cutout 规格（直径 98／1280，圆心距顶 102／1280）绘制。
+- **状态栏**
+  - 预览图自带锤子状态栏（居中时间、邮件、双卡信号）。新增 `PixelPreviewComposer`：检测并去掉原图标行，保留主题自身的状态栏纹理，按 Pixel 状态栏高度拉伸。
+  - 按 Android 17 模拟器实测几何（以 1280 宽、状态栏 156 计）重绘左侧时间和右侧信号、Wi‑Fi、电池；深色背景用白色，浅色背景用黑色。
+  - 68 张大图中 66 张的图标行位置一致，70 张缩略图中 3 张未检测到图标行，按平均色填充。
+- **修复**：详情遮罩原以 alpha>10 判定外框边缘，新外框的抗锯齿外轮廓被误判为屏幕区域，屏幕边界算成 757px（实际 684px），时间和电池被圆角裁切。现在只把完全不透明像素视为外框。
+- **验证**：经典黑、网格主题详情及主题列表截图核对通过。
 
 #### 1.6.1 版本与更新摘要
 

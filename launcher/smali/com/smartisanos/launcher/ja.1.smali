@@ -1133,7 +1133,7 @@
 
     const-string v4, "com.ranhf.smartisanlauncher.permission.PREINSTALL_DONE"
 
-    invoke-virtual {v1, v2, v0, v4, v3}, Landroid/app/Application;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;Ljava/lang/String;Landroid/os/Handler;)Landroid/content/Intent;
+    invoke-static {v1, v2, v0, v4, v3}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;Ljava/lang/String;Landroid/os/Handler;)Landroid/content/Intent;
 
     .line 14
     :goto_0
@@ -1274,7 +1274,7 @@
 
     const-string v4, "com.smartisanos.permission.SECURITY_CENTER"
 
-    invoke-virtual {v1, v2, v0, v4, v3}, Landroid/app/Application;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;Ljava/lang/String;Landroid/os/Handler;)Landroid/content/Intent;
+    invoke-static {v1, v2, v0, v4, v3}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;Ljava/lang/String;Landroid/os/Handler;)Landroid/content/Intent;
 
     .line 40
     sget-boolean v0, Lcom/smartisanos/launcher/data/Constants;->ENABLE_LARGE_SCREEN_MODE:Z
@@ -2008,7 +2008,7 @@
     .line 1
     iget-object p0, p0, Lcom/smartisanos/launcher/ja;->Jg:Landroid/app/Application;
 
-    invoke-virtual {p0, p1, p2}, Landroid/app/Application;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    invoke-static {p0, p1, p2}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
 
     return-void
 .end method
@@ -2160,7 +2160,7 @@
 
     iget-object v2, p0, Lcom/smartisanos/launcher/ja;->gg:Landroid/content/Intent;
 
-    const/high16 v3, 0x8000000
+    const/high16 v3, 0xc000000
 
     const/4 v4, 0x0
 

@@ -201,8 +201,15 @@ public final class OriginalQuickSearchActivity extends Activity
         int layoutId = resource("layout", "qs_original_search_activity");
         if (layoutId == 0) throw new IllegalStateException("Q6 layout missing");
         setContentView(uiInflater.inflate(layoutId, null, false));
+        com.smartisanos.launcher.compat.EdgeToEdgeCompat.padForSystemBars(
+                findViewById(resource("id", "qs_original_search_activity_view")),
+                findPageRoot(), Color.WHITE);
         prepareTransition(getIntent());
         bindViews();
+        // Predictive back (targetSdk 36+) skips onBackPressed(): keep clear-then-exit.
+        com.smartisanos.launcher.compat.BackCompat.register(this, new Runnable() {
+            @Override public void run() { handleSearchBack("ACTIVITY"); }
+        });
         repository = SearchIndexRepository.get(this);
         contactRepository = ContactSearchRepository.get(this);
         historyRepository = SearchHistoryRepository.get(this);
@@ -326,6 +333,9 @@ public final class OriginalQuickSearchActivity extends Activity
         int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         window.getDecorView().setSystemUiVisibility(flags);
+        // targetSdk 35+: the bar colors above are ignored and the window is edge-to-edge.
+        // The white page root draws behind both bars; its content is inset in onCreate().
+        com.smartisanos.launcher.compat.EdgeToEdgeCompat.prepareLightWindow(window);
     }
 
     private void bindViews() {

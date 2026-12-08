@@ -342,7 +342,7 @@ public final class SmartisanInstallManager {
             filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
             filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
             filter.addDataScheme("package");
-            context.registerReceiver(new BroadcastReceiver() {
+            com.smartisanos.launcher.compat.ReceiverCompat.register(context, new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context c, Intent intent) {
                     if (intent == null || intent.getData() == null) {

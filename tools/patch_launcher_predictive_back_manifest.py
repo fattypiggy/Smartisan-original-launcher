@@ -1,4 +1,4 @@
-"""Enable predictive Back only for the separate settings Activity."""
+"""Set predictive Back per Activity: keep the original key handling where it is stateful."""
 
 from pathlib import Path
 import struct
@@ -10,6 +10,9 @@ MANIFEST = Path(__file__).resolve().parents[1] / "launcher" / "original" / "Andr
 TARGET_ACTIVITIES = {
     "com.smartisanos.launcher.Launcher": False,
     "com.smartisanos.launcher.theme.ThemeChooserActivity": True,
+    # Original onKeyDown(BACK) blocks Back while a theme is applying; targetSdk 36+ would
+    # otherwise route Back to the system callback and skip that guard.
+    "com.smartisanos.launcher.theme.ThemeItemActivity": False,
 }
 
 
@@ -82,7 +85,7 @@ def main():
                          + repr(set(TARGET_ACTIVITIES) - found))
     struct.pack_into("<I", rebuilt, 4, len(rebuilt))
     MANIFEST.write_bytes(rebuilt)
-    print("Launcher predictive back disabled; settings enabled", MANIFEST)
+    print("predictive back flags applied", MANIFEST)
 
 
 if __name__ == "__main__":

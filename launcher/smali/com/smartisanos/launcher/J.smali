@@ -951,7 +951,7 @@
 
     iget-object p0, p0, Lcom/smartisanos/launcher/J;->Bg:Lcom/smartisanos/launcher/I;
 
-    invoke-virtual {v1, p0, v0}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    invoke-static {v1, p0, v0}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
 
     return-void
 .end method
@@ -4222,7 +4222,7 @@
 
     iget-object v2, p0, Lcom/smartisanos/launcher/J;->gg:Landroid/content/Intent;
 
-    const/high16 v3, 0x8000000
+    const/high16 v3, 0xc000000
 
     const/4 v4, 0x0
 

@@ -26,6 +26,9 @@ public final class PinShortcutConfirmActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        com.smartisanos.launcher.compat.BackCompat.register(this, new Runnable() {
+            @Override public void run() { cancelCurrent(); }
+        });
         MaintainedLauncherSettingsHost.applyLauncherNavigationBarSetting(this);
         Log.i(TAG, identity("PIN_ACTIVITY_CREATED requestValid=unknown"));
         extractRequest(getIntent());

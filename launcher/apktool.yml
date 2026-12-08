@@ -2,7 +2,7 @@ version: 3.0.1
 apkFileName: com.smartisanos.launcher-3.apk
 sdkInfo:
   minSdkVersion: 23
-  targetSdkVersion: 28
+  targetSdkVersion: 37
 doNotCompress:
 - arsc
 - dex

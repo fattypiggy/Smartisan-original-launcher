@@ -338,6 +338,12 @@ python tools/set_launcher_version.py v1.5.3 28
 
 ---
 
+### targetSdk 37（2026-12-07）
+
+* 主 APK 的 targetSdk 为 37。二进制 Manifest 由 `tools/patch_modern_target_manifest.py` 写入 targetSdk 和所需权限，并按资源 ID 重排属性。框架按资源 ID 单向合并属性：任何脚本追加属性后，都要重跑该脚本，否则 `exported` 等属性会被忽略，安装时报 MANIFEST_MALFORMED。
+* 运行时注册的接收器统一经 `compat/ReceiverCompat`（EXPORTED）注册。独立设置页的系统栏 Insets 由 `compat/EdgeToEdgeCompat` 处理。Launcher 窗口与设置浮层不经过它。需要自定义返回的 Activity 用 `compat/BackCompat` 注册 OnBackInvokedCallback，因为 target 36+ 不再调用 `onBackPressed`。
+* target 33+ 下 READ_EXTERNAL_STORAGE 不再允许读取系统壁纸。透明主题只能通过「所有文件访问权限」（MANAGE_EXTERNAL_STORAGE）同步系统壁纸；Launcher 自己保存的壁纸副本不受影响。
+
 ## APK 和 Release 记忆
 
 当前主桌面 APK：
@@ -814,6 +820,7 @@ docs/architecture/APK_STRUCTURE.md
 * 真机日志和实际表现优先于理论推断。
 * 修改前要知道原版代码在哪里，并优先对照原版实现。
 * 有些设置页和兼容逻辑可以参考 `E:\FANG\smartisan\smartisan-launcher-maintained`，但不能无脑覆盖当前原版移植项目。
+* （2026-12-07，fattypiggy 分支）本分支专门适配维护者自己的 Pixel 11 Pro（Android 17，手势导航）。优先使用最新 Android 特性，不再为其他厂商机型保留旧行为。设备外观预览统一使用 Pixel 11 Pro。
 
 ---
 

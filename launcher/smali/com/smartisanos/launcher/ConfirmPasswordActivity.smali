@@ -272,7 +272,7 @@
     .line 3
     iget-object p0, p0, Lcom/smartisanos/launcher/ConfirmPasswordActivity;->Pa:Lcom/smartisanos/launcher/ConfirmPasswordActivity$HomeWatcherReceiver;
 
-    invoke-virtual {p1, p0, v0}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    invoke-static {p1, p0, v0}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
 
     return-void
 .end method

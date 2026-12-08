@@ -232,6 +232,7 @@ public final class MaintainedLauncherSettingsHost {
     public static final String KEY_SEARCH_CONTACTS_ENABLED = "search_contacts_enabled";
     public static final String KEY_DOCK_SLIDE_REVERSE_ENABLED = "dock_slide_reverse_enabled";
     private static final int REQUEST_SEARCH_CONTACTS_PERMISSION = 2456;
+    private static final int REQUEST_UPDATE_NOTIFICATION_PERMISSION = 2457;
     private static final String PREF_SEARCH_CONTACTS_REQUESTED =
             "search_contacts_permission_requested";
     private static final String PREF_SEARCH_USAGE_ACCESS_PENDING =
@@ -309,6 +310,7 @@ public final class MaintainedLauncherSettingsHost {
     private static final long ICON_PAGE_CACHE_FRESH_MS = 5L * 60L * 1000L;
     private static int sThemePageScrollY = -1;
     private static final LruCache<String, Bitmap> sThemePreviewCache = themeBitmapCache(2 * 1024 * 1024);
+    private static final String THEME_PIXEL_PREVIEW_SUFFIX = "#180x210#pixel";
     private static final LruCache<String, Bitmap> sThemeLargePreviewCache = themeBitmapCache(8 * 1024 * 1024);
     private static boolean sThemeMemoryCallbacksRegistered;
     private static final Map<String, ArrayList<WeakReference<ImageView>>> sThemePreviewFetchPending =
@@ -1344,6 +1346,7 @@ public final class MaintainedLauncherSettingsHost {
             if (decor.getSystemUiVisibility() != flags) decor.setSystemUiVisibility(flags);
         }
         applyLauncherNavigationBarSetting(activity);
+        com.smartisanos.launcher.compat.EdgeToEdgeCompat.install(activity, 0xfff7f7f7);
     }
 
     private static File copySettingsResources(Context context) throws Exception {
@@ -4312,7 +4315,18 @@ public final class MaintainedLauncherSettingsHost {
         return decodeUriBitmap(context, Uri.parse(uri), 1440);
     }
 
-    public static Drawable transparentWallpaperDrawableFallback(Context context) {
+    /**
+     * targetSdk 33+: the system wallpaper bitmap needs "All files access"; storage read access
+     * no longer counts. Only relevant when the launcher has no wallpaper copy of its own.
+     */
+    private static boolean needsSystemWallpaperAccess(Context context) {
+        if (Build.VERSION.SDK_INT < 33 || android.os.Environment.isExternalStorageManager()) {
+            return false;
+        }
+        return TextUtils.isEmpty(currentLauncherWallpaperUri(context));
+    }
+
+        public static Drawable transparentWallpaperDrawableFallback(Context context) {
         try {
             WallpaperManager manager = WallpaperManager.getInstance(context);
             if (manager != null) {
@@ -5790,9 +5804,14 @@ public final class MaintainedLauncherSettingsHost {
             if (contentHost != null) {
                 // Paint the extra top inset with the same color as the settings status bar.
                 contentHost.setBackgroundColor(0xfff7f7f7);
-                contentHost.setPadding(contentHost.getPaddingLeft(),
-                        com.smartisanos.launcher.compat.StatusBarHeightCompat.settingsTopSpacing(activity),
-                        contentHost.getPaddingRight(), contentHost.getPaddingBottom());
+                int topSpacing = com.smartisanos.launcher.compat.StatusBarHeightCompat
+                        .settingsTopSpacing(activity);
+                // Edge-to-edge (API 30+): the content frame also owns the status bar inset.
+                if (!com.smartisanos.launcher.compat.EdgeToEdgeCompat.setTopSpacing(
+                        activity, topSpacing)) {
+                    contentHost.setPadding(contentHost.getPaddingLeft(), topSpacing,
+                            contentHost.getPaddingRight(), contentHost.getPaddingBottom());
+                }
             }
         }
         if (activity == null || root == null || !animate) {
@@ -6268,6 +6287,10 @@ public final class MaintainedLauncherSettingsHost {
             ensureTransparentThemeRegistered(activity);
         }
         Toast.makeText(activity, transparent ? "正在应用透明主题" : "正在恢复桌面主题", Toast.LENGTH_SHORT).show();
+        if (transparent && needsSystemWallpaperAccess(activity)) {
+            Toast.makeText(activity, "如需透明主题同步系统壁纸，请在系统设置中为锤子桌面开启「所有文件访问权限」",
+                    Toast.LENGTH_LONG).show();
+        }
         if (animate) {
             if (!com.smartisanos.launcher.reload.LauncherColdReloadCoordinator
                     .beginThemeReload(activity, transparent)) {
@@ -10259,11 +10282,17 @@ public final class MaintainedLauncherSettingsHost {
             if (Build.VERSION.SDK_INT >= 23) {
                 flags |= PendingIntent.FLAG_IMMUTABLE;
             }
-            PendingIntent pendingIntent = PendingIntent.getActivity(context, 1001, intent, flags);
+            PendingIntent pendingIntent = PendingIntent.getActivity(context, 1001, intent, flags,
+                    restartActivityOptions());
             AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (alarmManager != null) {
                 long trigger = android.os.SystemClock.elapsedRealtime() + 650L;
-                if (Build.VERSION.SDK_INT >= 23) {
+                if (Build.VERSION.SDK_INT >= 31 && !alarmManager.canScheduleExactAlarms()) {
+                    // targetSdk 31+ throws without exact-alarm access; the restart only
+                    // needs to happen soon, not at an exact instant.
+                    alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pendingIntent);
+                } else if (Build.VERSION.SDK_INT >= 23) {
                     alarmManager.setExactAndAllowWhileIdle(
                             AlarmManager.ELAPSED_REALTIME_WAKEUP, trigger, pendingIntent);
                 } else {
@@ -10276,6 +10305,20 @@ public final class MaintainedLauncherSettingsHost {
         } catch (Throwable ignored) {
             startLauncherFromForeground(context);
         }
+    }
+
+    /**
+     * The alarm fires after the old launcher process is gone. From targetSdk 35 a PendingIntent
+     * no longer lends its creator's background-activity-start privilege by default, so the
+     * restart opts in explicitly.
+     */
+    private static Bundle restartActivityOptions() {
+        if (Build.VERSION.SDK_INT < 34) return null;
+        android.app.ActivityOptions options = android.app.ActivityOptions.makeBasic();
+        options.setPendingIntentCreatorBackgroundActivityStartMode(Build.VERSION.SDK_INT >= 36
+                ? android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS
+                : android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        return options.toBundle();
     }
 
     private static void cancelScheduledLauncherRestart(Context context) {
@@ -12429,6 +12472,7 @@ public final class MaintainedLauncherSettingsHost {
             }
             cancelUpdateNotification(activity);
             cancelPreviousUpdateDownload(activity);
+            requestUpdateNotificationPermission(activity);
             Toast.makeText(activity, "已开始下载更新包", Toast.LENGTH_SHORT).show();
             activity.getSharedPreferences(THEME_DOWNLOAD_PREFS, Context.MODE_PRIVATE)
                     .edit().putString(PREF_UPDATE_DOWNLOAD_ID + ".sha256", sha256).commit();
@@ -12441,6 +12485,26 @@ public final class MaintainedLauncherSettingsHost {
             } catch (Throwable ignored) {
                 Toast.makeText(activity, "无法下载更新包", Toast.LENGTH_SHORT).show();
             }
+        }
+    }
+
+    /**
+     * targetSdk 33+ no longer gets the automatic notification prompt. Ask when the user starts
+     * an update download (the system stops prompting after two declines); the in-app progress UI
+     * keeps working when it is declined.
+     */
+    private static void requestUpdateNotificationPermission(Activity activity) {
+        if (activity == null || Build.VERSION.SDK_INT < 33) return;
+        try {
+            if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            onSettingsExternalLaunch(activity);
+            activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_UPDATE_NOTIFICATION_PERMISSION);
+        } catch (Throwable error) {
+            Log.w(LOG_TAG, "UPDATE_NOTIFICATION_PERMISSION_REQUEST_FAILED", error);
         }
     }
 
@@ -15834,9 +15898,21 @@ public final class MaintainedLauncherSettingsHost {
     private static Bitmap themePreviewBitmap(Context context, String themeId) {
         String[] candidates = themePreviewCandidates(context, themeId);
         for (int i = 0; i < candidates.length; i++) {
+            String key = candidates[i] + THEME_PIXEL_PREVIEW_SUFFIX;
+            synchronized (sThemePreviewCache) {
+                Bitmap cached = sThemePreviewCache.get(key);
+                if (cached != null && !cached.isRecycled()) return cached;
+            }
             Bitmap bitmap = sampledAssetBitmap(context, candidates[i], 180, 210);
             if (bitmap != null) {
-                return bitmap;
+                // Thumbnails are shown at the Pixel screen aspect (fitXY), so compose at it too.
+                Bitmap pixel = PixelPreviewComposer.compose(bitmap, bitmap.getWidth(),
+                        Math.round(bitmap.getWidth() * PixelPreviewComposer.SCREEN_ASPECT));
+                synchronized (sThemePreviewCache) {
+                    sThemePreviewCache.remove(candidates[i] + "#180x210");
+                    sThemePreviewCache.put(key, pixel);
+                }
+                return pixel;
             }
         }
         return null;
@@ -15855,7 +15931,7 @@ public final class MaintainedLauncherSettingsHost {
     private static Bitmap cachedThemePreviewBitmap(Context context, String themeId) {
         String[] candidates = themePreviewCandidates(context, themeId);
         for (int i = 0; i < candidates.length; i++) {
-            String key = candidates[i] + "#180x210";
+            String key = candidates[i] + THEME_PIXEL_PREVIEW_SUFFIX;
             synchronized (sThemePreviewCache) {
                 Bitmap bitmap = sThemePreviewCache.get(key);
                 if (bitmap != null && !bitmap.isRecycled()) {
@@ -16318,7 +16394,8 @@ public final class MaintainedLauncherSettingsHost {
             int leftOpaque = -1;
             int rightOpaque = -1;
             for (int x = 0; x < width; x++) {
-                if (Color.alpha(framePixels[row + x]) > 10) {
+                // Fully opaque only: the anti-aliased outer silhouette is not screen.
+                if (Color.alpha(framePixels[row + x]) >= 245) {
                     if (leftOpaque < 0) {
                         leftOpaque = x;
                     }
@@ -16346,15 +16423,10 @@ public final class MaintainedLauncherSettingsHost {
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-        canvas.drawBitmap(source, null, screenBounds, paint);
-        Rect contentBounds = new Rect(screenBounds);
-        contentBounds.left += Math.max(2, width / 90);
-        contentBounds.right -= Math.max(2, width / 90);
-        contentBounds.top += Math.max(8, height / 55);
-        contentBounds.bottom -= Math.max(6, height / 80);
-        if (contentBounds.width() > 0 && contentBounds.height() > 0) {
-            canvas.drawBitmap(source, null, contentBounds, paint);
-        }
+        // Show the theme as a Pixel 11 Pro screen: Pixel status bar around the frame's camera.
+        Bitmap screen = PixelPreviewComposer.compose(source, screenBounds.width(), screenBounds.height());
+        canvas.drawBitmap(screen, screenBounds.left, screenBounds.top, paint);
+        if (screen != source) screen.recycle();
 
         int[] outPixels = new int[width * height];
         out.getPixels(outPixels, 0, width, 0, 0, width, height);

@@ -157,6 +157,18 @@ python tools\patch_badge_service_manifest.py
 
 脚本会以幂等方式向保留的 AXML 字符串池和 `application` 节点追加 `SmartisanBadgeListenerService`；执行后仍必须通过最终 APK 的 `aapt2 dump xmltree` 验证组件确实存在。
 
+### targetSdk 37 与属性顺序
+
+二进制 Manifest 的 `targetSdkVersion` 为 37（Android 17），由下面的脚本写入，同时补齐 targetSdk 30+ 所需的 `QUERY_ALL_PACKAGES`、`POST_NOTIFICATIONS`、`USE_EXACT_ALARM`、`SCHEDULE_EXACT_ALARM`：
+
+```powershell
+python tools\patch_modern_target_manifest.py
+```
+
+框架按资源 ID 单向合并解析 Manifest 属性，属性未按 ID 升序时，排在高 ID 属性之后的值会被忽略。target 31+ 下 `Launcher` 的 `android:exported` 因此失效，安装报 `INSTALL_PARSE_FAILED_MANIFEST_MALFORMED`。该脚本会把所有元素的属性按资源 ID 重新排序，并且可以重复执行。凡是运行过会追加属性的 Manifest 脚本（`patch_badge_service_manifest.py`、`patch_launcher_predictive_back_manifest.py`、`set_launcher_version.py`），之后都要再执行一次本脚本。第二次执行应输出 `reordered elements: 0`。
+
+Java 兼容层按 `%ANDROID_SDK%\platforms` 下最新的 `android.jar` 编译，编译环境需要安装 `platforms;android-37`。
+
 ## 版本号与测试／正式发布
 
 当前本地版本见开发日志顶部。`-T` 表示测试版，版本名按本次发布目标设置。构建和测试通过后，仍需单独操作发布。
@@ -204,7 +216,7 @@ $bt = Get-ChildItem D:\sdk\build-tools -Directory |
 ```text
 package: name='com.smartisanos.launcher' versionCode='25' versionName='v1.5.0'
 sdkVersion:'23'
-targetSdkVersion:'28'
+targetSdkVersion:'37'
 ```
 
 检查签名：

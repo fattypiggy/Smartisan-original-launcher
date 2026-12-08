@@ -17,7 +17,7 @@
 
 <p align="center">
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-brightgreen?style=flat-square">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.6.1-orange?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.6.2-orange?style=flat-square">
   <img alt="Build" src="https://img.shields.io/badge/build-49-orange?style=flat-square">
   <img alt="Status" src="https://img.shields.io/badge/status-active-success?style=flat-square">
 </p>
@@ -49,12 +49,22 @@
 
 ## 当前状态
 
-当前本地构建为 **1.6.1（构建 49）**。线上 OTA 发布进度以桌面设置中的「检查更新」为准。
+当前本地构建为 **1.6.2（构建 50）**，targetSdk 37（Android 17）。线上 OTA 发布进度以桌面设置中的「检查更新」为准。
 
 支持系统：**Android 8.0 及以上**
-测试环境：已在 **Android 12 / Android 15 / Android 16** 环境开展兼容测试。
+测试环境：已在 **Android 12 / Android 15 / Android 16 / Android 17** 环境开展兼容测试。
 
 不同厂商 ROM 在应用分身、后台限制、主题行为、解锁广播和系统入口暴露方式上仍可能存在差异，本项目会持续针对真实设备反馈进行适配。
+
+### v1.6.2 更新摘要
+
+本节为 **1.6.1（构建 49）至 1.6.2（构建 50）** 的变更。
+
+* **targetSdk 37（Android 17）** — 由 targetSdk 28 升到 37。运行时广播接收器显式声明导出，日历提醒 PendingIntent 改为不可变。补齐包可见性、更新下载通知和精确重启闹钟权限；无精确闹钟授权时，主题重启自动退回普通闹钟。
+* **边到边与手势导航** — 独立设置页和应用内搜索页按 Android 15+ 边到边绘制：设置列表滚动到透明手势条后方，最后一行仍保留在手势条上方；主题详情等非滚动页面整体避开手势区。搜索页状态栏和导航栏区域保持白色。
+* **预测性返回** — 搜索页和固定快捷方式确认页注册系统返回回调，手势返回时仍先清空搜索词再播放原版退出动画。
+* **设备外观** — 主题列表、主题详情和翻页动画预览的手机外框改为 Pixel 11 Pro 比例：真实尺寸挖孔、窄边框、右侧电源及音量键。主题预览改用 Android 17 状态栏：左侧时间，右侧信号、Wi‑Fi 和电池。
+* **透明主题壁纸** — 在 target 33 及以上，存储权限不再能读取系统壁纸。透明主题如需同步系统壁纸，要为锤子桌面开启「所有文件访问权限」；在桌面设置里自选的壁纸不受影响。
 
 ### v1.6.1 更新摘要
 

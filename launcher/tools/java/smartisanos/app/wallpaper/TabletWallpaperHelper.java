@@ -80,7 +80,7 @@ public final class TabletWallpaperHelper {
     private synchronized void ensureReceiverRegistered() {
         if (receiverRegistered) return;
         IntentFilter filter = new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED);
-        appContext.registerReceiver(new BroadcastReceiver() {
+        com.smartisanos.launcher.compat.ReceiverCompat.register(appContext, new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
                 String wallpaper = getWallpaper();
                 for (WallpaperChangeListener listener : listeners) {

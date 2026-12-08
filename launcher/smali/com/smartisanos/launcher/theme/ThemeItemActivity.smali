@@ -2649,7 +2649,7 @@
     .line 31
     iget-object v0, p0, Lcom/smartisanos/launcher/theme/ThemeItemActivity;->ab:Landroid/content/BroadcastReceiver;
 
-    invoke-virtual {p0, v0, p1}, Landroid/app/Activity;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    invoke-static {p0, v0, p1}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
 
     .line 32
     new-instance p1, Landroid/content/IntentFilter;
@@ -2664,7 +2664,7 @@
     .line 34
     iget-object v0, p0, Lcom/smartisanos/launcher/theme/ThemeItemActivity;->qb:Landroid/content/BroadcastReceiver;
 
-    invoke-virtual {p0, v0, p1}, Landroid/app/Activity;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
+    invoke-static {p0, v0, p1}, Lcom/smartisanos/launcher/compat/ReceiverCompat;->register(Landroid/content/Context;Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;)Landroid/content/Intent;
 
     .line 35
     sget p1, Lcom/smartisanos/launcher/mb;->activity_theme_item:I
